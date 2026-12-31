@@ -3,7 +3,8 @@
 "players": [
 {"id":"d7188e6e-7331-4cfe-be19-6ba08ff5d668","name":"Henrich","color":"#FF8A73","created":"2026-12-31T20:27:12.135Z","updated":"2026-12-31T20:27:12.135Z"},
 {"id":"2dd9584d-24c6-4ee0-936f-464c85e75609","name":"Radovan","color":"#5CC8F5","created":"2026-12-31T20:27:20.821Z","updated":"2026-12-31T20:27:20.821Z"},
-{"id":"bc84d16a-d1b6-4863-a3fd-8edd995dd295","name":"Simon","color":"#FFD23F","created":"2026-12-31T20:27:28.868Z","updated":"2026-12-31T20:27:28.868Z"}
+{"id":"bc84d16a-d1b6-4863-a3fd-8edd995dd295","name":"Simon","color":"#FFD23F","created":"2026-12-31T20:27:28.868Z","updated":"2026-12-31T20:27:28.868Z"},
+{"id":"e5767e2f-a4ce-4f88-91e1-f536700e8508","name":"Martin Ivan","color":"#A996FF","created":"2026-12-31T20:27:43.460Z","updated":"2026-12-31T20:27:43.460Z"}
 ],
 "games": [
 ]
