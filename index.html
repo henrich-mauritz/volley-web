@@ -111,10 +111,10 @@ function player(id) {
   const p = P[id], tally = (mates) => {
     const m = {};
     p.log.forEach((l) => l.g.teams[mates ? l.t : 1 - l.t].forEach((o) => { if (o !== id) { m[o] ??= { id: o, n: 0, w: 0 }; m[o].n++; if (l.won) m[o].w++; } }));
-    return Object.values(m).filter((x) => x.n >= Math.min(3, p.n));
+    return Object.values(m).filter((x) => x.n >= 3 && (mates ? x.w * 2 > x.n : x.w * 2 < x.n));
   };
   const mate = tally(true).sort((a, b) => b.w / b.n - a.w / a.n || b.n - a.n)[0], foe = tally(false).sort((a, b) => a.w / a.n - b.w / b.n || b.n - a.n)[0];
-  const pair = (label, x, end) => (x ? '<a class="row" href="#player-' + x.id + '"><span class="grow sec">' + label + '</span><div class="right"><p class="strong name">' + name(x.id) + '</p><p class="small sec">won ' + x.w + ' of ' + x.n + ' ' + end + '</p></div></a>' : '');
+  const pair = (label, x, end) => (x ? '<a class="row" href="#player-' + x.id + '"><span class="grow sec">' + label + '</span><div class="right"><p class="strong name">' + name(x.id) + '</p><p class="small sec">won ' + x.w + ' of ' + x.n + ' ' + end + '</p></div></a>' : '<div class="row"><span class="grow sec">' + label + '</span><span class="sec">–</span></div>');
   return back('leaderboard', 'Leaderboard') + '<h1>' + dot(id) + name(id) + '</h1>' + (order.includes(id) ? '<p class="small sec">Number ' + (order.indexOf(id) + 1) + ' of ' + order.length + '</p>' : '') +
     '<div class="cols"><section><div class="stats" style="margin-top:0"><div><b>' + p.elo + '</b><span class="small sec">ELO</span></div><div><b>' + p.w + '–' + (p.n - p.w) + '</b><span class="small sec">Won–lost</span></div><div><b>' + Math.round((100 * p.w) / p.n) + ' %</b><span class="small sec">Win rate</span></div></div>' +
     '<svg class="chart" role="img" aria-label="ELO over time, from 1000 to ' + p.elo + '"></svg><div style="height:16px"></div>' + pair('Best teammate', mate, 'together') + pair('Toughest opponent', foe, 'against') +
