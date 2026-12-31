@@ -1,7 +1,8 @@
 {
 "version": 2,
 "players": [
-{"id":"d7188e6e-7331-4cfe-be19-6ba08ff5d668","name":"Henrich","color":"#FF8A73","created":"2026-12-31T20:27:12.135Z","updated":"2026-12-31T20:27:12.135Z"}
+{"id":"d7188e6e-7331-4cfe-be19-6ba08ff5d668","name":"Henrich","color":"#FF8A73","created":"2026-12-31T20:27:12.135Z","updated":"2026-12-31T20:27:12.135Z"},
+{"id":"2dd9584d-24c6-4ee0-936f-464c85e75609","name":"Radovan","color":"#5CC8F5","created":"2026-12-31T20:27:20.821Z","updated":"2026-12-31T20:27:20.821Z"}
 ],
 "games": [
 ]
