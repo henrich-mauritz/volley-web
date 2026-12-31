@@ -63,10 +63,10 @@ function replay(games) {
   for (const g of games) {
     const [a, b] = g.teams.map((t) => avg(t.map((id) => get(id).elo)));
     const expected = 1 / (1 + 10 ** ((b - a) / 400)), win = g.score[0] > g.score[1] ? 0 : 1;
-    const margin = 1 + Math.min(Math.abs(g.score[0] - g.score[1]) / Math.max(...g.score), 0.5);
+    const margin = 0.4 + (3 * Math.abs(g.score[0] - g.score[1])) / Math.max(...g.score);
     const even = g.teams[0].length === g.teams[1].length ? 1 : 0.5;
     g.teams.forEach((team, t) => team.forEach((id) => {
-      const p = get(id), k = p.n < 10 ? 32 : 20, won = t === win;
+      const p = get(id), k = p.n < 10 ? 48 : 24, won = t === win;
       const d = Math.round(k * margin * even * ((won ? 1 : 0) - (t === 0 ? expected : 1 - expected)));
       p.log.push({ g, t, won, before: p.elo, after: p.elo + d });
       p.elo += d; p.n++; if (won) p.w++; p.hist.push(p.elo);
@@ -111,13 +111,15 @@ function player(id) {
   const p = P[id], tally = (mates) => {
     const m = {};
     p.log.forEach((l) => l.g.teams[mates ? l.t : 1 - l.t].forEach((o) => { if (o !== id) { m[o] ??= { id: o, n: 0, w: 0 }; m[o].n++; if (l.won) m[o].w++; } }));
-    return Object.values(m).filter((x) => x.n >= 3 && (mates ? x.w * 2 > x.n : x.w * 2 < x.n));
+    return Object.values(m).filter((x) => (mates ? x.w > 0 : x.w < x.n));
   };
-  const mate = tally(true).sort((a, b) => b.w / b.n - a.w / a.n || b.n - a.n)[0], foe = tally(false).sort((a, b) => a.w / a.n - b.w / b.n || b.n - a.n)[0];
+  const made = sum(p.log.map((l) => l.g.score[l.t])), lost = sum(p.log.map((l) => l.g.score[1 - l.t]));
+  const rate = (x) => (x.w + 1) / (x.n + 2);
+  const mate = tally(true).sort((a, b) => rate(b) - rate(a) || b.n - a.n)[0], foe = tally(false).sort((a, b) => rate(a) - rate(b) || b.n - a.n)[0];
   const pair = (label, x, end) => (x ? '<a class="row" href="#player-' + x.id + '"><span class="grow sec">' + label + '</span><div class="right"><p class="strong name">' + name(x.id) + '</p><p class="small sec">won ' + x.w + ' of ' + x.n + ' ' + end + '</p></div></a>' : '<div class="row"><span class="grow sec">' + label + '</span><span class="sec">–</span></div>');
   return back('leaderboard', 'Leaderboard') + '<h1>' + dot(id) + name(id) + '</h1>' + (order.includes(id) ? '<p class="small sec">Number ' + (order.indexOf(id) + 1) + ' of ' + order.length + '</p>' : '') +
     '<div class="cols"><section><div class="stats" style="margin-top:0"><div><b>' + p.elo + '</b><span class="small sec">ELO</span></div><div><b>' + p.w + '–' + (p.n - p.w) + '</b><span class="small sec">Won–lost</span></div><div><b>' + Math.round((100 * p.w) / p.n) + ' %</b><span class="small sec">Win rate</span></div></div>' +
-    '<svg class="chart" role="img" aria-label="ELO over time, from 1000 to ' + p.elo + '"></svg><div style="height:16px"></div>' + pair('Best teammate', mate, 'together') + pair('Toughest opponent', foe, 'against') +
+    '<svg class="chart" role="img" aria-label="ELO over time, from 1000 to ' + p.elo + '"></svg><div style="height:16px"></div>' + '<div class="row"><span class="grow sec">Points</span><div class="right"><p class="strong">' + (made > lost ? '+' + (made - lost) : made < lost ? '−' + (lost - made) : '0') + '</p><p class="small sec">' + made + ' scored, ' + lost + ' conceded</p></div></div>' + pair('Best teammate', mate, 'together') + pair('Toughest opponent', foe, 'against') +
     '</section><section><h2>Last games</h2>' + p.log.slice(-10).reverse().map((l) =>
       '<a class="row" href="#session-' + l.g.date + '"><span class="sec" style="width:58px">' + day(l.g.date) + '</span><span class="grow name"><span class="strong ' + (l.won ? 'up">Won' : 'down">Lost') + '</span> ' + l.g.score[l.t] + ':' + l.g.score[1 - l.t] + '</span><span>' + l.before + ' → ' + l.after + '</span></a>').join('') + '</section></div>';
 }
