@@ -93,7 +93,7 @@ const dayGames = (date) => games.filter((g) => g.date === date);
 const ofDay = (id, date) => { const l = P[id].log.filter((x) => x.g.date === date); return l.length ? { from: l[0].before, to: l[l.length - 1].after, w: l.filter((x) => x.won).length, n: l.length } : null; };
 
 function home() {
-  const last = dates[0], waiting = [...players.keys()].filter((id) => !P[id]);
+  const last = dates[0], waiting = [...players.values()].filter((p) => !P[p.id] && !p.archived).map((p) => p.id);
   return '<h1>Beach volleyball</h1>' + (last ? '<p class="small sec">Last played ' + day(last) + '</p>' : '') +
     '<div class="cols"><section><h2>Leaderboard</h2>' +
     (order.length ? '' : '<p class="sec">No games yet.</p>') +
@@ -115,7 +115,7 @@ function player(id) {
   };
   const mate = tally(true).sort((a, b) => b.w / b.n - a.w / a.n || b.n - a.n)[0], foe = tally(false).sort((a, b) => a.w / a.n - b.w / b.n || b.n - a.n)[0];
   const pair = (label, x, end) => (x ? '<a class="row" href="#player-' + x.id + '"><span class="grow sec">' + label + '</span><div class="right"><p class="strong name">' + name(x.id) + '</p><p class="small sec">won ' + x.w + ' of ' + x.n + ' ' + end + '</p></div></a>' : '');
-  return back('leaderboard', 'Leaderboard') + '<h1>' + dot(id) + name(id) + '</h1><p class="small sec">Number ' + (order.indexOf(id) + 1) + ' of ' + order.length + '</p>' +
+  return back('leaderboard', 'Leaderboard') + '<h1>' + dot(id) + name(id) + '</h1>' + (order.includes(id) ? '<p class="small sec">Number ' + (order.indexOf(id) + 1) + ' of ' + order.length + '</p>' : '') +
     '<div class="cols"><section><div class="stats" style="margin-top:0"><div><b>' + p.elo + '</b><span class="small sec">ELO</span></div><div><b>' + p.w + '–' + (p.n - p.w) + '</b><span class="small sec">Won–lost</span></div><div><b>' + Math.round((100 * p.w) / p.n) + ' %</b><span class="small sec">Win rate</span></div></div>' +
     '<svg class="chart" role="img" aria-label="ELO over time, from 1000 to ' + p.elo + '"></svg><div style="height:16px"></div>' + pair('Best teammate', mate, 'together') + pair('Toughest opponent', foe, 'against') +
     '</section><section><h2>Last games</h2>' + p.log.slice(-10).reverse().map((l) =>
@@ -141,10 +141,10 @@ function chart(svg, id) {
 }
 const watch = new ResizeObserver(() => { const s = document.querySelector('.chart'); if (s) chart(s, route()[1]); });
 
-/* #player-3 and #session-2026-12-17 can be sent as links. */
+/* #player-id and #session-2026-12-17 can be sent as links. */
 function route() {
-  const [, kind, key] = location.hash.match(/^#(player|session)-([\d-]+)$/) || [];
-  if (kind === 'player' && P[+key]) return ['player', +key];
+  const [, kind, key] = location.hash.match(/^#(player|session)-([\w-]+)$/) || [];
+  if (kind === 'player' && players.has(key) && P[key]) return ['player', key];
   if (kind === 'session' && dates.includes(key)) return ['session', key];
   return ['home'];
 }
@@ -159,8 +159,10 @@ async function start() {
   try {
     const r = await fetch(SOURCE, { cache: 'no-cache' }); if (!r.ok) throw new Error(r.status);
     const data = await r.json();
-    players = new Map(data.players.map((p) => [p.id, p])); games = data.games; P = replay(games);
-    order = Object.keys(P).map(Number).sort((a, b) => P[b].elo - P[a].elo); dates = [...new Set(games.map((g) => g.date))].sort().reverse();
+    players = new Map(data.players.map((p) => [p.id, p]));
+    const key = (g) => g.played + g.id;
+    games = data.games.filter((g) => !g.deleted).sort((a, b) => (key(a) < key(b) ? -1 : 1)); P = replay(games);
+    order = Object.keys(P).filter((id) => !players.get(id).archived).sort((a, b) => P[b].elo - P[a].elo); dates = [...new Set(games.map((g) => g.date))].sort().reverse();
   } catch (_) { page.innerHTML = '<h1>Beach volleyball</h1><p class="sec" style="margin-top:8px">Results could not be loaded. Check your connection and open the page again.</p>'; return; }
   addEventListener('hashchange', show); show();
 }
