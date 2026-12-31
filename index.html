@@ -157,18 +157,27 @@ function show() {
   watch.disconnect(); const s = document.querySelector('.chart'); if (s) { chart(s, key); watch.observe(s); }
   scrollTo(0, 0);
 }
-async function start() {
+/* An open page takes new results by itself. The place where the reader is stays. */
+let shown = null, isLoading = false;
+async function load() {
+  if (isLoading) return;
+  isLoading = true;
   try {
-    const r = await fetch(SOURCE, { cache: 'no-cache' }); if (!r.ok) throw new Error(r.status);
-    const data = await r.json();
+    const r = await fetch(SOURCE, { cache: 'no-cache', signal: AbortSignal.timeout(15000) }); if (!r.ok) throw new Error(r.status);
+    const text = await r.text(); if (text === shown) return;
+    const data = JSON.parse(text);
     players = new Map(data.players.map((p) => [p.id, p]));
     const key = (g) => g.played + g.id;
     games = data.games.filter((g) => !g.deleted).sort((a, b) => (key(a) < key(b) ? -1 : 1)); P = replay(games);
     order = Object.keys(P).filter((id) => !players.get(id).archived).sort((a, b) => P[b].elo - P[a].elo); dates = [...new Set(games.map((g) => g.date))].sort().reverse();
-  } catch (_) { page.innerHTML = '<h1>Beach volleyball</h1><p class="sec" style="margin-top:8px">Results could not be loaded. Check your connection and open the page again.</p>'; return; }
-  addEventListener('hashchange', show); show();
+    const top = scrollY; shown = text; show(); scrollTo(0, top);
+  } catch (_) { if (shown === null) page.innerHTML = '<h1>Beach volleyball</h1><p class="sec" style="margin-top:8px">Results could not be loaded. Check your connection and open the page again.</p>'; }
+  finally { isLoading = false; }
 }
-start();
+addEventListener('hashchange', () => { if (shown !== null) show(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+setInterval(() => { if (!document.hidden) load(); }, 15000);
+load();
 }
 </script>
 </body>
