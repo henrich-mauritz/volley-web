@@ -9,7 +9,8 @@
 {"id":"e6c45bdf-27c6-4cd2-a284-a30ddda6e626","name":"Rafal","color":"#FF8FC0","created":"2026-12-31T20:28:02.747Z","updated":"2026-12-31T20:28:02.747Z"},
 {"id":"c2254af6-761f-4ed9-a7c3-aed46df8b090","name":"Dima","color":"#FFA640","created":"2026-12-31T20:28:15.858Z","updated":"2026-12-31T20:28:15.858Z"},
 {"id":"861d6d72-8499-4adb-beac-27367e7d5bef","name":"Baska","color":"#78AEFF","created":"2026-12-31T20:28:48.339Z","updated":"2026-12-31T20:28:48.339Z"},
-{"id":"c60a2f17-e4ae-4bd1-a104-319ec92fb4bc","name":"Jano","color":"#B9E04C","created":"2026-12-31T20:28:58.617Z","updated":"2026-12-31T20:28:58.617Z"}
+{"id":"c60a2f17-e4ae-4bd1-a104-319ec92fb4bc","name":"Jano","color":"#B9E04C","created":"2026-12-31T20:28:58.617Z","updated":"2026-12-31T20:28:58.617Z"},
+{"id":"05ea7b7b-8a26-493d-97bc-5bd5b8832347","name":"Robert","color":"#DE8FF2","created":"2026-12-31T20:29:02.718Z","updated":"2026-12-31T20:29:02.718Z"}
 ],
 "games": [
 ]
