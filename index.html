@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Beach volleyball</title>
+<meta name="description" content="Leaderboard, players and results.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta property="og:title" content="Beach volleyball">
+<meta property="og:description" content="Leaderboard, players and results.">
+<style>
+/* Colors are the same as in the app, SPEC.md section 6. */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#FFFFFF, #101312); --text: light-dark(#101312, #F2F4F3); --sec: light-dark(#5C635F, #A3ABA7);
+  --line: light-dark(#E4E7E5, #2C312F); --card: light-dark(#EEF0EF, #222725); --accent: light-dark(#C2340A, #FF6B3D);
+  --up: light-dark(#14713A, #4CD97F); --down: light-dark(#C8102E, #FF6B78);
+}
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/23px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-variant-numeric: tabular-nums; }
+main { max-width: 960px; margin: 0 auto; padding: 32px 24px 56px; }
+h1 { margin: 0; font-size: 34px; line-height: 40px; letter-spacing: -1px; display: flex; align-items: center; gap: 12px; }
+h2 { margin: 0 0 10px; font-size: 20px; line-height: 26px; font-weight: 600; }
+p { margin: 0; }
+a { color: inherit; text-decoration: none; }
+a:focus-visible { outline: 3px solid #78AEFF; outline-offset: 2px; border-radius: 6px; }
+.sec { color: var(--sec); } .small { font-size: 15px; line-height: 20px; } .strong { font-weight: 600; }
+.up { color: var(--up); } .down { color: var(--down); }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 36px; margin-top: 24px; }
+.row { display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 8px 0; border-top: 1px solid var(--line); }
+.row .grow { flex: 1; } .right { text-align: right; } .rank { width: 24px; }
+.row .grow p { overflow-wrap: anywhere; }
+.elo { font-size: 20px; line-height: 26px; font-weight: 600; }
+.dot { flex: none; width: 12px; height: 12px; border-radius: 50%; } h1 .dot { width: 20px; height: 20px; }
+.badge { border-radius: 99px; padding: 3px 11px; background: var(--card); color: var(--sec); font-size: 15px; line-height: 20px; font-weight: 600; }
+.back { display: inline-flex; align-items: center; gap: 4px; min-height: 48px; margin: -16px 0 0 -7px; padding-right: 12px; color: var(--sec); }
+svg.icon { width: 24px; height: 24px; flex: none; fill: none; stroke: var(--sec); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 20px 0; }
+.stats b { display: block; font-size: 28px; line-height: 34px; letter-spacing: -0.8px; }
+.chart { display: block; width: 100%; height: 190px; }
+.chart text { fill: var(--sec); font-size: 15px; }
+.game { padding: 14px 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; }
+.game .score { font-size: 20px; line-height: 26px; text-align: right; }
+.win { font-weight: 600; }
+@media (hover: hover) { a.row:hover .name, a.back:hover { text-decoration: underline; text-underline-offset: 4px; } }
+@media (min-width: 820px) { main { padding-top: 64px; } .cols { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 64px; } }
+</style>
+</head>
+<body>
+<main id="page"><p class="sec">Loading results…</p></main>
+
+<script>
+{
+/* One file written by the app: players and games. Everything else is calculated here. */
+const SOURCE = 'data.json';
+
+/* ---------- ELO, the same rules as in the app, SPEC.md section 3 ---------- */
+const sum = (a) => a.reduce((x, y) => x + y, 0), avg = (a) => sum(a) / a.length;
+function replay(games) {
+  const P = {}, get = (id) => P[id] || (P[id] = { elo: 1000, n: 0, w: 0, hist: [1000], log: [] });
+  for (const g of games) {
+    const [a, b] = g.teams.map((t) => avg(t.map((id) => get(id).elo)));
+    const expected = 1 / (1 + 10 ** ((b - a) / 400)), win = g.score[0] > g.score[1] ? 0 : 1;
+    const margin = 1 + Math.min(Math.abs(g.score[0] - g.score[1]) / Math.max(...g.score), 0.5);
+    const even = g.teams[0].length === g.teams[1].length ? 1 : 0.5;
+    g.teams.forEach((team, t) => team.forEach((id) => {
+      const p = get(id), k = p.n < 10 ? 32 : 20, won = t === win;
+      const d = Math.round(k * margin * even * ((won ? 1 : 0) - (t === 0 ? expected : 1 - expected)));
+      p.log.push({ g, t, won, before: p.elo, after: p.elo + d });
+      p.elo += d; p.n++; if (won) p.w++; p.hist.push(p.elo);
+    }));
+  }
+  return P;
+}
+
+/* ---------- Small helpers. Names come from the file, so everything is escaped ---------- */
+const esc = (x) => String(x).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
+const count = (n, one) => n + ' ' + one + (n === 1 ? '' : 's');
+const day = (iso) => { const [, m, d] = iso.split('-').map(Number); return d + ' ' + 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[m - 1]; };
+const change = (n) => '<span class="' + (n > 0 ? 'up' : n < 0 ? 'down' : 'sec') + '">' + (n > 0 ? '+' + n : n < 0 ? '−' + -n : '0') + '</span>';
+const color = (c) => (/^#[0-9a-f]{6}$/i.test(c) ? c : '#A3ABA7');
+const CHEVRON = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+const back = (hash, label) => '<a class="back" href="#' + hash + '"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>' + label + '</a>';
+
+const page = document.getElementById('page');
+let players, games, P, order, dates;
+const dot = (id) => '<span class="dot" aria-hidden="true" style="background:' + color(players.get(id).color) + '"></span>';
+const name = (id) => esc(players.get(id).name);
+const dayGames = (date) => games.filter((g) => g.date === date);
+/* ELO of a player before and after one day. */
+const ofDay = (id, date) => { const l = P[id].log.filter((x) => x.g.date === date); return l.length ? { from: l[0].before, to: l[l.length - 1].after, w: l.filter((x) => x.won).length, n: l.length } : null; };
+
+function home() {
+  const last = dates[0], waiting = [...players.keys()].filter((id) => !P[id]);
+  return '<h1>Beach volleyball</h1>' + (last ? '<p class="small sec">Last played ' + day(last) + '</p>' : '') +
+    '<div class="cols"><section><h2>Leaderboard</h2>' +
+    (order.length ? '' : '<p class="sec">No games yet.</p>') +
+    order.map((id, i) => {
+      const p = P[id], d = ofDay(id, last);
+      return '<a class="row" href="#player-' + id + '"><span class="rank strong sec">' + (i + 1) + '</span>' + dot(id) + '<div class="grow"><p class="strong name">' + name(id) + '</p><p class="small sec">' + p.w + ' won, ' + (p.n - p.w) + ' lost</p></div><div class="right"><p class="elo">' + p.elo + '</p>' + (d ? '<p class="small">' + change(d.to - d.from) + '</p>' : '') + '</div></a>';
+    }).join('') +
+    waiting.map((id) => '<div class="row"><span class="rank"></span>' + dot(id) + '<span class="grow strong">' + name(id) + '</span><span class="badge">Unranked</span></div>').join('') +
+    '</section><section>' + (dates.length ? '<h2>Sessions</h2>' : '') +
+    dates.map((d) => { const g = dayGames(d); return '<a class="row" href="#session-' + d + '"><span class="grow name">' + day(d) + '</span><span class="sec">' + count(new Set(g.flatMap((x) => x.teams.flat())).size, 'player') + ', ' + count(g.length, 'game') + '</span>' + CHEVRON + '</a>'; }).join('') +
+    '</section></div>';
+}
+
+function player(id) {
+  const p = P[id], tally = (mates) => {
+    const m = {};
+    p.log.forEach((l) => l.g.teams[mates ? l.t : 1 - l.t].forEach((o) => { if (o !== id) { m[o] ??= { id: o, n: 0, w: 0 }; m[o].n++; if (l.won) m[o].w++; } }));
+    return Object.values(m).filter((x) => x.n >= Math.min(3, p.n));
+  };
+  const mate = tally(true).sort((a, b) => b.w / b.n - a.w / a.n || b.n - a.n)[0], foe = tally(false).sort((a, b) => a.w / a.n - b.w / b.n || b.n - a.n)[0];
+  const pair = (label, x, end) => (x ? '<a class="row" href="#player-' + x.id + '"><span class="grow sec">' + label + '</span><div class="right"><p class="strong name">' + name(x.id) + '</p><p class="small sec">won ' + x.w + ' of ' + x.n + ' ' + end + '</p></div></a>' : '');
+  return back('leaderboard', 'Leaderboard') + '<h1>' + dot(id) + name(id) + '</h1><p class="small sec">Number ' + (order.indexOf(id) + 1) + ' of ' + order.length + '</p>' +
+    '<div class="cols"><section><div class="stats" style="margin-top:0"><div><b>' + p.elo + '</b><span class="small sec">ELO</span></div><div><b>' + p.w + '–' + (p.n - p.w) + '</b><span class="small sec">Won–lost</span></div><div><b>' + Math.round((100 * p.w) / p.n) + ' %</b><span class="small sec">Win rate</span></div></div>' +
+    '<svg class="chart" role="img" aria-label="ELO over time, from 1000 to ' + p.elo + '"></svg><div style="height:16px"></div>' + pair('Best teammate', mate, 'together') + pair('Toughest opponent', foe, 'against') +
+    '</section><section><h2>Last games</h2>' + p.log.slice(-10).reverse().map((l) =>
+      '<a class="row" href="#session-' + l.g.date + '"><span class="sec" style="width:58px">' + day(l.g.date) + '</span><span class="grow name"><span class="strong ' + (l.won ? 'up">Won' : 'down">Lost') + '</span> ' + l.g.score[l.t] + ':' + l.g.score[1 - l.t] + '</span><span>' + l.before + ' → ' + l.after + '</span></a>').join('') + '</section></div>';
+}
+
+function session(date) {
+  const list = dayGames(date), ids = [...new Set(list.flatMap((g) => g.teams.flat()))].map((id) => ({ id, ...ofDay(id, date) })).sort((a, b) => b.to - b.from - (a.to - a.from));
+  return back('leaderboard', 'Leaderboard') + '<h1>' + day(date) + '</h1><p class="small sec">' + count(ids.length, 'player') + ', ' + count(list.length, 'game') + '</p>' +
+    '<div class="cols"><section><h2>Players</h2>' + ids.map((x) => '<a class="row" href="#player-' + x.id + '">' + dot(x.id) + '<div class="grow"><p class="strong name">' + name(x.id) + '</p><p class="small sec">' + x.w + ' won, ' + (x.n - x.w) + ' lost</p></div><div class="right"><p>' + '<span class="sec">' + x.from + ' → </span><span class="strong">' + x.to + '</span></p><p class="small strong">' + change(x.to - x.from) + '</p></div></a>').join('') +
+    '</section><section><h2>Games</h2>' + list.map((g) => { const w = g.score[0] > g.score[1] ? 0 : 1; return '<div class="game">' + [w, 1 - w].map((t) => '<span class="' + (t === w ? 'win' : 'sec') + '">' + g.teams[t].map(name).join(', ') + '</span><span class="score ' + (t === w ? 'win up' : 'sec') + '">' + g.score[t] + '</span>').join('') + '</div>'; }).join('') + '</section></div>';
+}
+
+function chart(svg, id) {
+  const h = P[id].hist, log = P[id].log, W = svg.clientWidth; if (!W) return;
+  const lo = Math.floor(Math.min(...h) / 20) * 20, hi = Math.max(lo + 40, Math.ceil(Math.max(...h) / 20) * 20);
+  const x = (i) => 52 + (i * (W - 60)) / (h.length - 1), y = (e) => 14 + (136 * (hi - e)) / (hi - lo);
+  svg.setAttribute('viewBox', '0 0 ' + W + ' 190');
+  svg.innerHTML = [hi, (hi + lo) / 2, lo].map((v) => '<line x1="48" x2="' + W + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="var(--line)"/><text x="0" y="' + (y(v) + 5) + '">' + v + '</text>').join('') +
+    '<polyline points="' + h.map((e, i) => x(i) + ',' + y(e)).join(' ') + '" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>' +
+    '<circle cx="' + x(h.length - 1) + '" cy="' + y(h[h.length - 1]) + '" r="6" fill="var(--accent)" stroke="var(--bg)" stroke-width="2"/>' +
+    '<text x="48" y="184">' + day(log[0].g.date) + '</text><text x="' + W + '" y="184" text-anchor="end">' + day(log[log.length - 1].g.date) + '</text>';
+}
+const watch = new ResizeObserver(() => { const s = document.querySelector('.chart'); if (s) chart(s, route()[1]); });
+
+/* #player-3 and #session-2026-12-17 can be sent as links. */
+function route() {
+  const [, kind, key] = location.hash.match(/^#(player|session)-([\d-]+)$/) || [];
+  if (kind === 'player' && P[+key]) return ['player', +key];
+  if (kind === 'session' && dates.includes(key)) return ['session', key];
+  return ['home'];
+}
+function show() {
+  const [kind, key] = route();
+  page.innerHTML = kind === 'player' ? player(key) : kind === 'session' ? session(key) : home();
+  document.title = kind === 'player' ? players.get(key).name + ', beach volleyball' : kind === 'session' ? day(key) + ', beach volleyball' : 'Beach volleyball';
+  watch.disconnect(); const s = document.querySelector('.chart'); if (s) { chart(s, key); watch.observe(s); }
+  scrollTo(0, 0);
+}
+async function start() {
+  try {
+    const r = await fetch(SOURCE, { cache: 'no-cache' }); if (!r.ok) throw new Error(r.status);
+    const data = await r.json();
+    players = new Map(data.players.map((p) => [p.id, p])); games = data.games; P = replay(games);
+    order = Object.keys(P).map(Number).sort((a, b) => P[b].elo - P[a].elo); dates = [...new Set(games.map((g) => g.date))].sort().reverse();
+  } catch (_) { page.innerHTML = '<h1>Beach volleyball</h1><p class="sec" style="margin-top:8px">Results could not be loaded. Check your connection and open the page again.</p>'; return; }
+  addEventListener('hashchange', show); show();
+}
+start();
+}
+</script>
+</body>
+</html>
